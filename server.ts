@@ -89,19 +89,33 @@ Keep your responses relatively brief, conversational, and spaced out into short 
 
       const formattedContents = messages.map((m: any) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }]
+        parts: [{ text: m.content || " " }]
       }));
 
-      let chatHistory = formattedContents.length > 1 ? formattedContents.slice(0, -1) : [];
-      // Ensure history starts with 'user'
-      while (chatHistory.length > 0 && chatHistory[0].role === 'model') {
-        chatHistory.shift();
+      // Strictly alternate between user and model
+      let validHistory: any[] = [];
+      let expectedRole = 'user';
+      for (const msg of formattedContents.slice(0, -1)) {
+        if (msg.role === expectedRole) {
+          validHistory.push(msg);
+          expectedRole = expectedRole === 'user' ? 'model' : 'user';
+        } else if (validHistory.length > 0) {
+           // append to previous if SAME role
+           validHistory[validHistory.length - 1].parts[0].text += "\n" + msg.parts[0].text;
+        } else if (msg.role === 'model') {
+           // skip leading model messages
+        }
       }
-      
+
+      // The last message in validHistory must be 'model' so the new message can be 'user'
+      if (validHistory.length > 0 && validHistory[validHistory.length - 1].role === 'user') {
+         validHistory.pop();
+      }
+
       const chat = ai.chats.create({
         model: "gemini-3.5-flash",
         config: { systemInstruction },
-        history: chatHistory
+        history: validHistory.length > 0 ? validHistory : undefined
       });
       
       const lastMessage = formattedContents[formattedContents.length - 1].parts[0].text;
