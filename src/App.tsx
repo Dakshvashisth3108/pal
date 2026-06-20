@@ -17,8 +17,10 @@ export default function App() {
     const path = window.location.pathname;
     if (path === '/' && profile) {
       navigate('/dashboard', { replace: true });
+    } else if (path === '/' && !profile) {
+      navigate('/onboarding', { replace: true });
     } else if (path !== '/' && path !== '/onboarding' && !profile) {
-      navigate('/', { replace: true });
+      navigate('/onboarding', { replace: true });
     }
   }, [navigate]);
 

@@ -92,15 +92,17 @@ Keep your responses relatively brief, conversational, and spaced out into short 
         parts: [{ text: m.content }]
       }));
 
+      let chatHistory = formattedContents.length > 1 ? formattedContents.slice(0, -1) : [];
+      // Ensure history starts with 'user'
+      while (chatHistory.length > 0 && chatHistory[0].role === 'model') {
+        chatHistory.shift();
+      }
+      
       const chat = ai.chats.create({
         model: "gemini-3.5-flash",
-        config: { systemInstruction }
+        config: { systemInstruction },
+        history: chatHistory
       });
-
-      // Send almost all messages in history to sync state, then the last message
-      if (formattedContents.length > 1) {
-          chat.history = formattedContents.slice(0, -1);
-      }
       
       const lastMessage = formattedContents[formattedContents.length - 1].parts[0].text;
       const response = await chat.sendMessage({ message: lastMessage });
